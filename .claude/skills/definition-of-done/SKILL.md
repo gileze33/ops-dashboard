@@ -12,7 +12,7 @@ a test to make a check pass.
 
 ## 1. Tests, against the baseline
 
-Baseline: **Java 25**, **Jest 65**.
+Baseline: **Java 46**, **Jest 65**.
 
 - Run `./mvnw test` and capture the final `Tests run:` summary line (the one
   after the per-class lines).
@@ -60,7 +60,7 @@ Look at everything not yet on `main`, including uncommitted work:
 
 ```
 Definition of done
-  Java:   <n> run, <f> failures, <e> errors   (baseline 25)  PASS|FAIL
+  Java:   <n> run, <f> failures, <e> errors   (baseline 46)  PASS|FAIL
   Jest:   <n> passed, <t> total               (baseline 65)  PASS|FAIL
   Invariants:                                               PASS|FAIL
   App:    /api/health UP, today <date>                      PASS|FAIL
