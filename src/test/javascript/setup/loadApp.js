@@ -19,6 +19,7 @@ const REGISTERED_IDS = [
   'app-header',
   'app-title',
   'app-subtitle',
+  'theme-toggle',
   'range-form',
   'range-from',
   'range-to',
@@ -157,6 +158,9 @@ function createFakeApi(overrides) {
 /**
  * Load the page and start the app against a fake API. `overrides` replaces any of the
  * fixtures by name (health, kpis, onTime, late, ticketsByCategory, vendors, failing).
+ * `overrides.storage` hands the app a storage other than localStorage (for example
+ * throwingStorage() from setup/storage.js). Arrange localStorage and theme state with
+ * the helpers in setup/storage.js before calling this; jest.setup.js wipes it per test.
  * Returns { app, api, document, module } once the initial load has finished.
  */
 async function loadApp(overrides) {
@@ -169,7 +173,7 @@ async function loadApp(overrides) {
 
   jest.resetModules();
   const mod = require(APP_PATH);
-  const app = mod.initApp(document, api.fetchImpl);
+  const app = mod.initApp(document, api.fetchImpl, overrides && overrides.storage);
   await app.ready;
   return { app, api, document, module: mod };
 }
