@@ -13,6 +13,8 @@
   var DEFAULT_PRESET_DAYS = 30;
   var LATE_LIMIT = 20;
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEME_KEY = 'ops-dashboard-theme';
+  var DEFAULT_THEME = 'dark';
 
   // ---------- API client ----------
 
@@ -102,12 +104,56 @@
     return Math.round((parseIso(iso) - parseIso(today)) / 86400000);
   }
 
+  // ---------- Theme ----------
+  // Colours live in style.css as CSS variables; JS only sets <html data-theme>.
+
+  /** 'light' stays 'light'; anything else (missing, unknown) is the default, 'dark'. */
+  function normaliseTheme(value) {
+    return value === 'light' ? 'light' : DEFAULT_THEME;
+  }
+
+  function nextTheme(theme) {
+    return normaliseTheme(theme) === 'dark' ? 'light' : 'dark';
+  }
+
+  /** The saved theme, or the default when nothing is saved or storage is unavailable. */
+  function readStoredTheme(storage) {
+    try {
+      return normaliseTheme(storage ? storage.getItem(THEME_KEY) : null);
+    } catch (e) {
+      return DEFAULT_THEME;
+    }
+  }
+
+  /** Save the theme; a blocked or missing storage is ignored. */
+  function storeTheme(storage, theme) {
+    try {
+      if (storage) {
+        storage.setItem(THEME_KEY, theme);
+      }
+    } catch (e) {
+      // Private window or blocked site data: the theme still applies for this visit.
+    }
+  }
+
+  function defaultStorage(document) {
+    try {
+      return document.defaultView ? document.defaultView.localStorage : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   // ---------- App ----------
 
-  function initApp(document, fetchImpl) {
+  function initApp(document, fetchImpl, storage) {
     var api = createApi(fetchImpl);
+    if (storage === undefined || storage === null) {
+      storage = defaultStorage(document);
+    }
 
     var els = {
+      themeToggle: document.getElementById('theme-toggle'),
       status: document.getElementById('status-line'),
       form: document.getElementById('range-form'),
       from: document.getElementById('range-from'),
@@ -126,6 +172,7 @@
     };
 
     var state = {
+      theme: DEFAULT_THEME,
       today: null,
       from: null,
       to: null,
@@ -287,6 +334,21 @@
       });
     }
 
+    // ---------- Theme ----------
+
+    function applyTheme(theme) {
+      state.theme = normaliseTheme(theme);
+      document.documentElement.setAttribute('data-theme', state.theme);
+      var target = nextTheme(state.theme);
+      els.themeToggle.textContent = target === 'light' ? 'Light theme' : 'Dark theme';
+      els.themeToggle.setAttribute('aria-label', 'Switch to ' + target + ' theme');
+    }
+
+    function setTheme(theme) {
+      applyTheme(theme);
+      storeTheme(storage, state.theme);
+    }
+
     // ---------- Loading ----------
 
     function load(from, to) {
@@ -333,6 +395,12 @@
       return load(range.from, range.to);
     }
 
+    // Apply the saved theme before any API call, so it works even if the API is down.
+    applyTheme(readStoredTheme(storage));
+    els.themeToggle.addEventListener('click', function () {
+      setTheme(nextTheme(state.theme));
+    });
+
     els.form.addEventListener('submit', function (event) {
       event.preventDefault();
       state.preset = null;
@@ -359,6 +427,7 @@
       state: state,
       load: load,
       selectPreset: selectPreset,
+      setTheme: setTheme,
       api: api
     };
   }
@@ -372,7 +441,12 @@
     formatMoney: formatMoney,
     barWidths: barWidths,
     applyPreset: applyPreset,
-    daysUntil: daysUntil
+    daysUntil: daysUntil,
+    THEME_KEY: THEME_KEY,
+    normaliseTheme: normaliseTheme,
+    nextTheme: nextTheme,
+    readStoredTheme: readStoredTheme,
+    storeTheme: storeTheme
   };
 
   if (typeof module !== 'undefined') {
